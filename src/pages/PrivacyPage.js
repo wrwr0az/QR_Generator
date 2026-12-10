@@ -1,35 +1,23 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import Footer from '../components/Footer';
+import { SimpleHeader } from '../components/AppHeader';
 
 const PrivacyPage = () => {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex flex-col">
-      {/* Navigation Bar */}
-      <nav className="bg-white shadow-md px-6 py-4">
-        <div className="max-w-7xl mx-auto flex justify-between items-center">
-          <Link to="/home" className="text-2xl font-bold text-indigo-600">
-            QR Code Generator
-          </Link>
-          <Link
-            to="/home"
-            className="px-4 py-2 bg-indigo-500 text-white rounded-lg hover:bg-indigo-600 transition-colors"
-          >
-            Back to Home
-          </Link>
-        </div>
-      </nav>
+    <div className="min-h-screen min-h-[100dvh] bg-paper flex flex-col">
+      <SimpleHeader />
 
       {/* Main Content */}
-      <div className="flex-1 py-12 px-4">
-        <div className="max-w-4xl mx-auto">
-          <div className="bg-white rounded-lg shadow-xl p-8 md:p-12">
-            <h1 className="text-4xl font-bold text-gray-800 mb-8">Privacy Policy</h1>
-            <p className="text-sm text-gray-500 mb-8">Last updated: {new Date().toLocaleDateString()}</p>
+      <div className="flex-1 py-6 px-4 sm:py-12 sm:px-6">
+        <div className="max-w-3xl mx-auto">
+          <div className="panel p-5 sm:p-8 md:p-12">
+            <h1 className="font-display text-[clamp(1.875rem,6vw,2.5rem)] font-extrabold leading-tight tracking-tight mb-3">Privacy Policy</h1>
+            <p className="text-sm text-muted mb-8">Last updated: {new Date().toLocaleDateString()}</p>
 
-            <div className="prose prose-lg max-w-none space-y-6 text-gray-700">
+            <div className="max-w-none space-y-6 text-[17px] leading-relaxed text-ink/80 break-words">
               <section>
-                <h2 className="text-2xl font-semibold text-gray-800 mt-8 mb-4">1. Introduction</h2>
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-ink mt-10 mb-3">1. Introduction</h2>
                 <p>
                   Welcome to QR Code Generator ("we," "our," or "us"). This Privacy Policy explains how we collect, use, 
                   disclose, and safeguard your information when you use our QR code generation service. By using our service, 
@@ -38,8 +26,8 @@ const PrivacyPage = () => {
               </section>
 
               <section>
-                <h2 className="text-2xl font-semibold text-gray-800 mt-8 mb-4">2. Information We Collect</h2>
-                <h3 className="text-xl font-semibold text-gray-800 mt-6 mb-3">2.1 Authentication Information</h3>
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-ink mt-10 mb-3">2. Information We Collect</h2>
+                <h3 className="text-lg font-semibold text-ink mt-6 mb-2">2.1 Authentication Information</h3>
                 <p>
                   We use Google Authentication to verify your identity. This process is handled by Google and we only receive 
                   basic profile information including:
@@ -51,7 +39,7 @@ const PrivacyPage = () => {
                   <li>Your unique user ID</li>
                 </ul>
 
-                <h3 className="text-xl font-semibold text-gray-800 mt-6 mb-3">2.2 QR Code Data</h3>
+                <h3 className="text-lg font-semibold text-ink mt-6 mb-2">2.2 QR Code Data</h3>
                 <p>
                   When you generate QR codes, we store the following information in our database:
                 </p>
@@ -63,7 +51,7 @@ const PrivacyPage = () => {
               </section>
 
               <section>
-                <h2 className="text-2xl font-semibold text-gray-800 mt-8 mb-4">3. How We Use Your Information</h2>
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-ink mt-10 mb-3">3. How We Use Your Information</h2>
                 <p>We use the collected information for the following purposes:</p>
                 <ul className="list-disc pl-6 space-y-2">
                   <li>To provide and maintain our QR code generation service</li>
@@ -75,7 +63,7 @@ const PrivacyPage = () => {
               </section>
 
               <section>
-                <h2 className="text-2xl font-semibold text-gray-800 mt-8 mb-4">4. Data Storage and Security</h2>
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-ink mt-10 mb-3">4. Data Storage and Security</h2>
                 <p>
                   Your data is stored securely using Firebase (Google Cloud Platform). We implement appropriate technical 
                   and organizational measures to protect your personal information against unauthorized access, alteration, 
@@ -88,7 +76,7 @@ const PrivacyPage = () => {
               </section>
 
               <section>
-                <h2 className="text-2xl font-semibold text-gray-800 mt-8 mb-4">5. Data Access and Control</h2>
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-ink mt-10 mb-3">5. Data Access and Control</h2>
                 <p>You have the right to:</p>
                 <ul className="list-disc pl-6 space-y-2">
                   <li>Access your QR code generation history at any time</li>
@@ -101,7 +89,7 @@ const PrivacyPage = () => {
               </section>
 
               <section>
-                <h2 className="text-2xl font-semibold text-gray-800 mt-8 mb-4">6. Third-Party Services</h2>
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-ink mt-10 mb-3">6. Third-Party Services</h2>
                 <p>
                   Our service uses the following third-party services:
                 </p>
@@ -116,7 +104,7 @@ const PrivacyPage = () => {
               </section>
 
               <section>
-                <h2 className="text-2xl font-semibold text-gray-800 mt-8 mb-4">7. Cookies and Tracking</h2>
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-ink mt-10 mb-3">7. Cookies and Tracking</h2>
                 <p>
                   We use Firebase Authentication which may use cookies or similar tracking technologies to maintain your 
                   login session. You can control cookie preferences through your browser settings.
@@ -124,7 +112,7 @@ const PrivacyPage = () => {
               </section>
 
               <section>
-                <h2 className="text-2xl font-semibold text-gray-800 mt-8 mb-4">8. Children's Privacy</h2>
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-ink mt-10 mb-3">8. Children's Privacy</h2>
                 <p>
                   Our service is not intended for children under the age of 13. We do not knowingly collect personal 
                   information from children under 13. If you are a parent or guardian and believe your child has provided 
@@ -133,8 +121,8 @@ const PrivacyPage = () => {
               </section>
 
               <section>
-                <h2 className="text-2xl font-semibold text-gray-800 mt-8 mb-4">9. Disclaimer of Warranties and Limitation of Liability</h2>
-                <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 my-6">
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-ink mt-10 mb-3">9. Disclaimer of Warranties and Limitation of Liability</h2>
+                <div className="bg-amber-50 border-l-4 border-amber-400 rounded-r-xl p-4 my-6">
                   <p className="font-semibold text-yellow-800 mb-2">IMPORTANT LEGAL NOTICE</p>
                   <p className="text-yellow-700">
                     <strong>THE SERVICE IS PROVIDED "AS IS" AND "AS AVAILABLE" WITHOUT WARRANTIES OF ANY KIND, 
@@ -175,7 +163,7 @@ const PrivacyPage = () => {
               </section>
 
               <section>
-                <h2 className="text-2xl font-semibold text-gray-800 mt-8 mb-4">10. Indemnification</h2>
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-ink mt-10 mb-3">10. Indemnification</h2>
                 <p>
                   You agree to indemnify, defend, and hold harmless QR Code Generator, its operators, employees, agents, 
                   and affiliates from and against any and all claims, damages, obligations, losses, liabilities, costs, 
@@ -191,7 +179,7 @@ const PrivacyPage = () => {
               </section>
 
               <section>
-                <h2 className="text-2xl font-semibold text-gray-800 mt-8 mb-4">11. Changes to This Privacy Policy</h2>
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-ink mt-10 mb-3">11. Changes to This Privacy Policy</h2>
                 <p>
                   We may update our Privacy Policy from time to time. We will notify you of any changes by posting the 
                   new Privacy Policy on this page and updating the "Last updated" date. You are advised to review this 
@@ -200,7 +188,7 @@ const PrivacyPage = () => {
               </section>
 
               <section>
-                <h2 className="text-2xl font-semibold text-gray-800 mt-8 mb-4">12. Contact Information</h2>
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-ink mt-10 mb-3">12. Contact Information</h2>
                 <p>
                   If you have any questions about this Privacy Policy, please contact us through the appropriate channels 
                   or visit our website.
@@ -208,9 +196,9 @@ const PrivacyPage = () => {
               </section>
 
               <section>
-                <h2 className="text-2xl font-semibold text-gray-800 mt-8 mb-4">13. Acceptance of Terms</h2>
-                <div className="bg-blue-50 border-l-4 border-blue-400 p-4 my-6">
-                  <p className="text-blue-800">
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-ink mt-10 mb-3">13. Acceptance of Terms</h2>
+                <div className="bg-cobalt-soft border-l-4 border-cobalt rounded-r-xl p-4 my-6">
+                  <p className="text-ink">
                     <strong>By using this service, you acknowledge that you have read, understood, and agree to be bound 
                     by this Privacy Policy and all applicable laws and regulations. If you do not agree with any part of 
                     this Privacy Policy, you must not use our service.</strong>
@@ -219,12 +207,12 @@ const PrivacyPage = () => {
               </section>
             </div>
 
-            <div className="mt-12 pt-8 border-t border-gray-200">
+            <div className="mt-12 pt-8 border-t border-line">
               <Link
-                to="/home"
-                className="inline-block px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
+                to="/"
+                className="btn-primary"
               >
-                Back to Home
+                Back to app
               </Link>
             </div>
           </div>
