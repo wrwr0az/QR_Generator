@@ -24,3 +24,12 @@ yarn-error.log*
 
 # environment variables
 .env
+
+# firebase deploy cache
+.firebase/
+*.log
+
+# local editor / agent settings
+.claude/
+.vscode/
+.idea/
