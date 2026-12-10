@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useCallback, useState } from 'react';
 import { signInWithPopup } from 'firebase/auth';
 import { Link, useNavigate } from 'react-router-dom';
 import QRCode from 'react-qr-code';
@@ -6,6 +6,27 @@ import { auth, googleProvider } from '../firebase/config';
 import { BrandMark } from '../components/Brand';
 import Viewfinder from '../components/Viewfinder';
 import { Spinner } from '../components/LoadingScreen';
+
+// three.js is only needed here, so it loads in its own chunk.
+const QRScene3D = lazy(() => import('../components/QRScene3D'));
+
+const FlatCard = () => (
+  <div className="flex h-full w-full items-center justify-center">
+    <div className="w-full max-w-[340px] rotate-[-3deg] rounded-[28px] border border-line bg-white p-7 shadow-[0_30px_60px_-30px_rgba(22,26,35,.35)]">
+      <Viewfinder>
+        <div className="bg-white p-2">
+          <QRCode
+            value="https://qr-generator-9ef5c.web.app"
+            fgColor="#161A23"
+            size={256}
+            style={{ height: 'auto', width: '100%', display: 'block' }}
+            viewBox="0 0 256 256"
+          />
+        </div>
+      </Viewfinder>
+    </div>
+  </div>
+);
 
 const GoogleIcon = () => (
   <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
@@ -20,6 +41,8 @@ const LoginPage = () => {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const [webglFailed, setWebglFailed] = useState(false);
+  const handleSceneError = useCallback(() => setWebglFailed(true), []);
 
   const signInWithGoogle = async () => {
     setBusy(true);
@@ -43,7 +66,7 @@ const LoginPage = () => {
 
   return (
     <div className="flex min-h-screen min-h-[100dvh] flex-col">
-      <main className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-10 px-5 py-10 sm:px-8 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
+      <main className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-6 px-5 py-10 sm:px-8 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
         <div className="max-w-xl">
           <div className="flex items-center gap-2.5">
             <BrandMark className="h-9 w-9" />
@@ -79,24 +102,18 @@ const LoginPage = () => {
           </div>
         </div>
 
-        <div className="hidden justify-center lg:flex" aria-hidden="true">
-          <div className="w-full max-w-[380px] rotate-[-3deg] rounded-[28px] border border-line bg-white p-8 shadow-[0_30px_60px_-30px_rgba(22,26,35,.35)]">
-            <Viewfinder>
-              <div className="bg-white p-2">
-                <QRCode
-                  value="https://github.com/wrwr0az"
-                  fgColor="#161A23"
-                  size={256}
-                  style={{ height: 'auto', width: '100%', display: 'block' }}
-                  viewBox="0 0 256 256"
-                />
-              </div>
-            </Viewfinder>
-            <div className="mt-6 flex items-center justify-between text-sm">
-              <span className="font-semibold">github.com/wrwr0az</span>
-              <span className="rounded-full bg-signal px-2.5 py-1 text-xs font-bold">Ready to scan</span>
-            </div>
-          </div>
+        <div className="relative -mx-5 h-[340px] sm:mx-0 sm:h-[420px] lg:h-[560px]">
+          {webglFailed ? (
+            <FlatCard />
+          ) : (
+            <Suspense fallback={<FlatCard />}>
+              <QRScene3D className="absolute inset-0" onError={handleSceneError} />
+            </Suspense>
+          )}
+          <p className="pointer-events-none absolute inset-x-0 bottom-1 text-center text-sm text-muted">
+            <span className="hidden [@media(hover:hover)]:inline">Move your cursor over the code</span>
+            <span className="[@media(hover:hover)]:hidden">Drag across the code</span>
+          </p>
         </div>
       </main>
     </div>
