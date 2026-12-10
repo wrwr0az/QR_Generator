@@ -1,41 +1,29 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import Footer from '../components/Footer';
+import { SimpleHeader } from '../components/AppHeader';
 
 const TermsPage = () => {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex flex-col">
-      {/* Navigation Bar */}
-      <nav className="bg-white shadow-md px-6 py-4">
-        <div className="max-w-7xl mx-auto flex justify-between items-center">
-          <Link to="/home" className="text-2xl font-bold text-indigo-600">
-            QR Code Generator
-          </Link>
-          <Link
-            to="/home"
-            className="px-4 py-2 bg-indigo-500 text-white rounded-lg hover:bg-indigo-600 transition-colors"
-          >
-            Back to Home
-          </Link>
-        </div>
-      </nav>
+    <div className="min-h-screen min-h-[100dvh] bg-paper flex flex-col">
+      <SimpleHeader />
 
       {/* Main Content */}
-      <div className="flex-1 py-12 px-4">
-        <div className="max-w-4xl mx-auto">
-          <div className="bg-white rounded-lg shadow-xl p-8 md:p-12">
-            <h1 className="text-4xl font-bold text-gray-800 mb-8">Terms of Service</h1>
-            <p className="text-sm text-gray-500 mb-8">Last updated: {new Date().toLocaleDateString()}</p>
+      <div className="flex-1 py-6 px-4 sm:py-12 sm:px-6">
+        <div className="max-w-3xl mx-auto">
+          <div className="panel p-5 sm:p-8 md:p-12">
+            <h1 className="font-display text-[clamp(1.875rem,6vw,2.5rem)] font-extrabold leading-tight tracking-tight mb-3">Terms of Service</h1>
+            <p className="text-sm text-muted mb-8">Last updated: {new Date().toLocaleDateString()}</p>
 
-            <div className="prose prose-lg max-w-none space-y-6 text-gray-700">
+            <div className="max-w-none space-y-6 text-[17px] leading-relaxed text-ink/80 break-words">
               <section>
-                <h2 className="text-2xl font-semibold text-gray-800 mt-8 mb-4">1. Acceptance of Terms</h2>
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-ink mt-10 mb-3">1. Acceptance of Terms</h2>
                 <p>
                   By accessing and using QR Code Generator ("the Service"), you accept and agree to be bound by the terms 
                   and provision of this agreement. If you do not agree to abide by the above, please do not use this service.
                 </p>
-                <div className="bg-blue-50 border-l-4 border-blue-400 p-4 my-6">
-                  <p className="text-blue-800">
+                <div className="bg-cobalt-soft border-l-4 border-cobalt rounded-r-xl p-4 my-6">
+                  <p className="text-ink">
                     <strong>By using this service, you acknowledge that you have read, understood, and agree to be bound 
                     by these Terms of Service and all applicable laws and regulations.</strong>
                   </p>
@@ -43,7 +31,7 @@ const TermsPage = () => {
               </section>
 
               <section>
-                <h2 className="text-2xl font-semibold text-gray-800 mt-8 mb-4">2. Description of Service</h2>
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-ink mt-10 mb-3">2. Description of Service</h2>
                 <p>
                   QR Code Generator is a web-based service that allows users to create, customize, and manage QR codes. 
                   The service includes:
@@ -57,7 +45,7 @@ const TermsPage = () => {
               </section>
 
               <section>
-                <h2 className="text-2xl font-semibold text-gray-800 mt-8 mb-4">3. User Accounts and Authentication</h2>
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-ink mt-10 mb-3">3. User Accounts and Authentication</h2>
                 <p>
                   To use certain features of the Service, you must create an account using Google Authentication. You agree to:
                 </p>
@@ -71,7 +59,7 @@ const TermsPage = () => {
               </section>
 
               <section>
-                <h2 className="text-2xl font-semibold text-gray-800 mt-8 mb-4">4. Acceptable Use</h2>
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-ink mt-10 mb-3">4. Acceptable Use</h2>
                 <p>You agree to use the Service only for lawful purposes and in accordance with these Terms. You agree NOT to:</p>
                 <ul className="list-disc pl-6 space-y-2">
                   <li>Use the Service to generate QR codes containing illegal, harmful, or malicious content</li>
@@ -87,7 +75,7 @@ const TermsPage = () => {
               </section>
 
               <section>
-                <h2 className="text-2xl font-semibold text-gray-800 mt-8 mb-4">5. User Content and Responsibility</h2>
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-ink mt-10 mb-3">5. User Content and Responsibility</h2>
                 <p>
                   You are solely responsible for all content you generate through the Service, including the text, URLs, or 
                   data encoded in QR codes. You represent and warrant that:
@@ -105,7 +93,7 @@ const TermsPage = () => {
               </section>
 
               <section>
-                <h2 className="text-2xl font-semibold text-gray-800 mt-8 mb-4">6. Intellectual Property</h2>
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-ink mt-10 mb-3">6. Intellectual Property</h2>
                 <p>
                   The Service, including its original content, features, and functionality, is owned by QR Code Generator 
                   and is protected by international copyright, trademark, patent, trade secret, and other intellectual 
@@ -119,7 +107,7 @@ const TermsPage = () => {
               </section>
 
               <section>
-                <h2 className="text-2xl font-semibold text-gray-800 mt-8 mb-4">7. Service Availability and Modifications</h2>
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-ink mt-10 mb-3">7. Service Availability and Modifications</h2>
                 <p>
                   We reserve the right to:
                 </p>
@@ -136,8 +124,8 @@ const TermsPage = () => {
               </section>
 
               <section>
-                <h2 className="text-2xl font-semibold text-gray-800 mt-8 mb-4">8. Disclaimer of Warranties</h2>
-                <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 my-6">
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-ink mt-10 mb-3">8. Disclaimer of Warranties</h2>
+                <div className="bg-amber-50 border-l-4 border-amber-400 rounded-r-xl p-4 my-6">
                   <p className="font-semibold text-yellow-800 mb-2">IMPORTANT LEGAL NOTICE</p>
                   <p className="text-yellow-700">
                     <strong>THE SERVICE IS PROVIDED "AS IS" AND "AS AVAILABLE" WITHOUT WARRANTIES OF ANY KIND, 
@@ -158,7 +146,7 @@ const TermsPage = () => {
               </section>
 
               <section>
-                <h2 className="text-2xl font-semibold text-gray-800 mt-8 mb-4">9. Limitation of Liability</h2>
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-ink mt-10 mb-3">9. Limitation of Liability</h2>
                 <p>
                   <strong>TO THE MAXIMUM EXTENT PERMITTED BY LAW, WE SHALL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, 
                   SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, OR ANY LOSS OF PROFITS OR REVENUES, WHETHER INCURRED 
@@ -182,7 +170,7 @@ const TermsPage = () => {
               </section>
 
               <section>
-                <h2 className="text-2xl font-semibold text-gray-800 mt-8 mb-4">10. Indemnification</h2>
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-ink mt-10 mb-3">10. Indemnification</h2>
                 <p>
                   You agree to defend, indemnify, and hold harmless QR Code Generator, its operators, employees, agents, 
                   and affiliates from and against any and all claims, damages, obligations, losses, liabilities, costs, 
@@ -199,7 +187,7 @@ const TermsPage = () => {
               </section>
 
               <section>
-                <h2 className="text-2xl font-semibold text-gray-800 mt-8 mb-4">11. Termination</h2>
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-ink mt-10 mb-3">11. Termination</h2>
                 <p>
                   We may terminate or suspend your account and access to the Service immediately, without prior notice or 
                   liability, for any reason, including without limitation if you breach these Terms of Service.
@@ -211,7 +199,7 @@ const TermsPage = () => {
               </section>
 
               <section>
-                <h2 className="text-2xl font-semibold text-gray-800 mt-8 mb-4">12. Governing Law</h2>
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-ink mt-10 mb-3">12. Governing Law</h2>
                 <p>
                   These Terms of Service shall be governed by and construed in accordance with applicable laws, without 
                   regard to its conflict of law provisions. Any disputes arising from these Terms or the Service shall 
@@ -220,7 +208,7 @@ const TermsPage = () => {
               </section>
 
               <section>
-                <h2 className="text-2xl font-semibold text-gray-800 mt-8 mb-4">13. Changes to Terms</h2>
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-ink mt-10 mb-3">13. Changes to Terms</h2>
                 <p>
                   We reserve the right, at our sole discretion, to modify or replace these Terms of Service at any time. 
                   If a revision is material, we will try to provide at least 30 days notice prior to any new terms taking 
@@ -233,7 +221,7 @@ const TermsPage = () => {
               </section>
 
               <section>
-                <h2 className="text-2xl font-semibold text-gray-800 mt-8 mb-4">14. Severability</h2>
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-ink mt-10 mb-3">14. Severability</h2>
                 <p>
                   If any provision of these Terms of Service is held to be invalid or unenforceable by a court, the 
                   remaining provisions of these Terms will remain in effect. These Terms constitute the entire agreement 
@@ -242,7 +230,7 @@ const TermsPage = () => {
               </section>
 
               <section>
-                <h2 className="text-2xl font-semibold text-gray-800 mt-8 mb-4">15. Contact Information</h2>
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-ink mt-10 mb-3">15. Contact Information</h2>
                 <p>
                   If you have any questions about these Terms of Service, please contact us through the appropriate 
                   channels or visit our website.
@@ -250,9 +238,9 @@ const TermsPage = () => {
               </section>
 
               <section>
-                <h2 className="text-2xl font-semibold text-gray-800 mt-8 mb-4">16. Acknowledgment</h2>
-                <div className="bg-blue-50 border-l-4 border-blue-400 p-4 my-6">
-                  <p className="text-blue-800">
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-ink mt-10 mb-3">16. Acknowledgment</h2>
+                <div className="bg-cobalt-soft border-l-4 border-cobalt rounded-r-xl p-4 my-6">
+                  <p className="text-ink">
                     <strong>BY USING THE SERVICE, YOU ACKNOWLEDGE THAT YOU HAVE READ THESE TERMS OF SERVICE, UNDERSTAND 
                     THEM, AND AGREE TO BE BOUND BY THEM. IF YOU DO NOT AGREE TO THESE TERMS, YOU MUST NOT USE THE SERVICE.</strong>
                   </p>
@@ -260,18 +248,18 @@ const TermsPage = () => {
               </section>
             </div>
 
-            <div className="mt-12 pt-8 border-t border-gray-200 flex gap-4">
+            <div className="mt-12 pt-8 border-t border-line flex flex-col gap-3 sm:flex-row">
               <Link
                 to="/privacy"
-                className="inline-block px-6 py-3 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
+                className="btn-secondary"
               >
                 View Privacy Policy
               </Link>
               <Link
-                to="/home"
-                className="inline-block px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
+                to="/"
+                className="btn-primary"
               >
-                Back to Home
+                Back to app
               </Link>
             </div>
           </div>

@@ -1,412 +1,391 @@
-import React, { useState, useEffect } from 'react';
-import { signOut, onAuthStateChanged } from 'firebase/auth';
-import { auth } from '../firebase/config';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import QRCode from 'react-qr-code';
 import { saveQRRecord } from '../services/firestoreService';
+import Viewfinder from '../components/Viewfinder';
+import { Spinner } from '../components/LoadingScreen';
 
-const HomePage = () => {
-  const navigate = useNavigate();
-  const [user, setUser] = useState(null);
-  const [qrValue, setQrValue] = useState('');
-  const [generated, setGenerated] = useState(false);
-  const [showStyles, setShowStyles] = useState(false);
-  
-  // QR Code styling options
-  const [bgColor, setBgColor] = useState('#FFFFFF');
-  const [fgColor, setFgColor] = useState('#000000');
-  const [level, setLevel] = useState('L');
-  const [size, setSize] = useState(256);
+// Max bytes a QR code can hold in byte mode, per error-correction level.
+const CAPACITY = { L: 2953, M: 2331, Q: 1663, H: 1273 };
 
-  // Static demo text for preview
-  const demoText = 'https://example.com';
+const LEVELS = [
+  { value: 'L', name: 'Low', hint: 'Recovers ~7% damage. Holds the most text.' },
+  { value: 'M', name: 'Medium', hint: 'Recovers ~15% damage. A good default.' },
+  { value: 'Q', name: 'Quartile', hint: 'Recovers ~25% damage.' },
+  { value: 'H', name: 'High', hint: 'Recovers ~30% damage. Best for print or logos.' },
+];
 
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-    });
+const PRESETS = [
+  { name: 'Classic', fg: '#000000', bg: '#FFFFFF' },
+  { name: 'Cobalt', fg: '#2B44E8', bg: '#FFFFFF' },
+  { name: 'Forest', fg: '#14532D', bg: '#F0FDF4' },
+  { name: 'Plum', fg: '#581C87', bg: '#FAF5FF' },
+  { name: 'Inverted', fg: '#FFFFFF', bg: '#161A23' },
+];
 
-    return () => unsubscribe();
-  }, []);
+const HEX = /^#([0-9a-f]{6})$/i;
+const DEFAULTS = { fg: '#000000', bg: '#FFFFFF', level: 'M', size: 512 };
 
-  if (!user) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading...</p>
-        </div>
-      </div>
-    );
+const luminance = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a, b) => {
+  const [l1, l2] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (l1 + 0.05) / (l2 + 0.05);
+};
+
+const ColorField = ({ id, label, value, onChange }) => {
+  const [draft, setDraft] = useState(value);
+  const [lastValue, setLastValue] = useState(value);
+  if (value !== lastValue) {
+    setLastValue(value);
+    setDraft(value);
   }
+  const invalid = !HEX.test(draft);
 
-  const handleGenerate = async () => {
-    if (qrValue.trim()) {
-      try {
-        // Save the record to Firestore
-        await saveQRRecord(user.uid, qrValue.trim());
-        setGenerated(true);
-      } catch (error) {
-        console.error('Error saving QR record:', error);
-        setGenerated(true);
-        alert('QR code generated, but failed to save record. Please try again.');
-      }
-    } else {
-      alert('Please enter a value to generate QR code');
+  return (
+    <div className="min-w-0">
+      <label htmlFor={id} className="field-label">{label}</label>
+      <div
+        className={`flex items-center gap-2 rounded-xl border bg-white p-1.5 focus-within:ring-4 ${
+          invalid ? 'border-red-400 focus-within:ring-red-100' : 'border-line focus-within:border-cobalt focus-within:ring-cobalt/15'
+        }`}
+      >
+        <input
+          type="color"
+          value={value}
+          onChange={(e) => onChange(e.target.value.toUpperCase())}
+          aria-label={`${label} picker`}
+          className="h-9 w-9 shrink-0 cursor-pointer rounded-lg border border-line bg-transparent p-0.5"
+        />
+        <input
+          id={id}
+          type="text"
+          value={draft}
+          spellCheck="false"
+          autoCapitalize="characters"
+          maxLength={7}
+          onChange={(e) => {
+            let v = e.target.value.trim();
+            if (v && !v.startsWith('#')) v = `#${v}`;
+            setDraft(v.toUpperCase());
+            if (HEX.test(v)) onChange(v.toUpperCase());
+          }}
+          aria-invalid={invalid}
+          className="w-full min-w-0 bg-transparent px-1 font-medium uppercase tracking-wide text-ink focus:outline-none"
+        />
+      </div>
+    </div>
+  );
+};
+
+const HomePage = ({ user }) => {
+  const location = useLocation();
+  const [qrValue, setQrValue] = useState(location.state?.text || '');
+  const [fgColor, setFgColor] = useState(DEFAULTS.fg);
+  const [bgColor, setBgColor] = useState(DEFAULTS.bg);
+  const [level, setLevel] = useState(DEFAULTS.level);
+  const [size, setSize] = useState(DEFAULTS.size);
+  const [status, setStatus] = useState({ type: 'idle' }); // idle | saving | saved | error
+  const [savedValue, setSavedValue] = useState(null);
+  const [scanKey, setScanKey] = useState(0);
+  const svgWrapRef = useRef(null);
+
+  const trimmed = qrValue.trim();
+  const bytes = useMemo(() => new TextEncoder().encode(qrValue).length, [qrValue]);
+  const tooLong = bytes > CAPACITY[level];
+  const canRender = trimmed.length > 0 && !tooLong;
+  const lowContrast = contrast(fgColor, bgColor) < 3;
+  const lighterForeground = luminance(fgColor) > luminance(bgColor);
+  const alreadySaved = savedValue === trimmed && status.type === 'saved';
+
+  const handleSave = async () => {
+    if (!canRender || status.type === 'saving') return;
+    setStatus({ type: 'saving' });
+    try {
+      await saveQRRecord(user.uid, trimmed);
+      setSavedValue(trimmed);
+      setStatus({ type: 'saved' });
+      setScanKey((k) => k + 1);
+    } catch (error) {
+      console.error('Error saving QR record:', error);
+      setStatus({ type: 'error', message: 'Couldn’t save to your history. Check your connection and try again.' });
     }
   };
 
   const handleDownload = () => {
-    // Use the generated QR code if available, otherwise use demo
-    let qrId = generated ? 'qr-code-generated' : 'qr-code-demo';
-    let svg = document.getElementById(qrId);
-    
-    // Fallback to mobile demo if desktop demo not found
-    if (!svg) {
-      qrId = 'qr-code-demo-mobile';
-      svg = document.getElementById(qrId);
-    }
-    
+    const svg = svgWrapRef.current?.querySelector('svg');
     if (!svg) return;
+    const clone = svg.cloneNode(true);
+    clone.setAttribute('width', size);
+    clone.setAttribute('height', size);
+    const svgData = new XMLSerializer().serializeToString(clone);
 
-    const svgData = new XMLSerializer().serializeToString(svg);
+    const margin = Math.round(size * 0.08);
     const canvas = document.createElement('canvas');
+    canvas.width = size + margin * 2;
+    canvas.height = size + margin * 2;
     const ctx = canvas.getContext('2d');
     const img = new Image();
-
     img.onload = () => {
-      canvas.width = img.width;
-      canvas.height = img.height;
-      ctx.drawImage(img, 0, 0);
-      const pngFile = canvas.toDataURL('image/png');
-      const downloadLink = document.createElement('a');
-      downloadLink.download = `qr-code-${Date.now()}.png`;
-      downloadLink.href = pngFile;
-      downloadLink.click();
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, margin, margin, size, size);
+      const link = document.createElement('a');
+      link.download = `qr-code-${Date.now()}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
     };
-
     img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)));
   };
 
-  const handleReset = () => {
+  const handleClear = () => {
     setQrValue('');
-    setGenerated(false);
-    // Reset styles to defaults
-    setBgColor('#FFFFFF');
-    setFgColor('#000000');
-    setLevel('L');
-    setSize(256);
+    setFgColor(DEFAULTS.fg);
+    setBgColor(DEFAULTS.bg);
+    setLevel(DEFAULTS.level);
+    setSize(DEFAULTS.size);
+    setStatus({ type: 'idle' });
+    setSavedValue(null);
   };
 
-  const handleSignOut = async () => {
-    try {
-      await signOut(auth);
-      navigate('/');
-    } catch (error) {
-      console.error('Error signing out:', error);
-      alert('Error signing out: ' + error.message);
-    }
-  };
+  const levelInfo = LEVELS.find((l) => l.value === level);
 
   return (
-    <div>
-      {/* Navigation Bar */}
-      <nav className="bg-white shadow-md px-6 py-4">
-        <div className="max-w-7xl mx-auto flex justify-between items-center">
-          <h1 className="text-2xl font-bold text-indigo-600">
-            QR Code Generator
-          </h1>
-          <div className="flex items-center gap-4">
-            <Link
-              to="/logs"
-              className="px-4 py-2 bg-indigo-500 text-white rounded-lg hover:bg-indigo-600 transition-colors"
-            >
-              My Logs
-            </Link>
-            <div className="flex items-center gap-2">
-              {user.photoURL && (
-                <img
-                  src={user.photoURL}
-                  alt={user.displayName || 'User'}
-                  className="w-10 h-10 rounded-full"
-                />
-              )}
-              <span className="text-gray-700 font-medium">
-                {user.displayName || user.email}
-              </span>
-            </div>
-            <button
-              onClick={handleSignOut}
-              className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
-            >
-              Sign Out
-            </button>
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mb-6 sm:mb-8">
+        <h1 className="font-display text-[clamp(1.75rem,5vw,2.5rem)] font-extrabold leading-[1.1] tracking-tight">
+          Make a QR code
+        </h1>
+        <p className="mt-2 max-w-[60ch] text-muted">
+          Paste a link or type any text. The preview updates as you go.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-8">
+        {/* Content */}
+        <section className="panel min-w-0 p-4 sm:p-6 lg:col-start-1 lg:row-start-1" aria-labelledby="content-heading">
+          <div className="mb-2 flex items-baseline justify-between gap-3">
+            <label id="content-heading" htmlFor="qr-input" className="text-sm font-semibold">
+              Link or text
+            </label>
+            <span className={`text-xs tabular-nums ${tooLong ? 'font-semibold text-red-600' : 'text-muted'}`}>
+              {bytes.toLocaleString()} / {CAPACITY[level].toLocaleString()}
+            </span>
           </div>
-        </div>
-      </nav>
+          <textarea
+            id="qr-input"
+            value={qrValue}
+            onChange={(e) => {
+              setQrValue(e.target.value);
+              if (status.type !== 'saving') setStatus({ type: 'idle' });
+            }}
+            placeholder="https://your-website.com"
+            rows={4}
+            className="text-input resize-y break-words"
+            aria-describedby="qr-input-help"
+          />
+          <p id="qr-input-help" className={`mt-2 text-sm ${tooLong ? 'text-red-600' : 'text-muted'}`}>
+            {tooLong
+              ? `That’s too much text for one QR code at ${levelInfo.name} error correction. Shorten it or choose a lower level.`
+              : 'Links, Wi-Fi details, contact info or plain text all work.'}
+          </p>
+        </section>
 
-      {/* Main Content */}
-      <div className="py-12 px-4">
-        <div className="max-w-7xl mx-auto">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* Left Side - Form */}
-            <div className="bg-white rounded-lg shadow-xl p-8">
-              <h2 className="text-3xl font-bold text-center mb-8 text-gray-800">
-                Generate QR Code
-              </h2>
-
-            <div className="mb-6">
-              <label
-                htmlFor="qr-input"
-                className="block text-sm font-medium text-gray-700 mb-2"
-              >
-                Enter text or URL
-              </label>
-              <textarea
-                id="qr-input"
-                value={qrValue}
-                onChange={(e) => {
-                  setQrValue(e.target.value);
-                  // Hide generated QR code when text changes
-                  if (generated) {
-                    setGenerated(false);
-                  }
-                }}
-                placeholder="Enter text, URL, or any data to generate QR code..."
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-none"
-                rows="4"
-              />
-            </div>
-
-            {/* Styling Options */}
-            <div className="mb-6">
-              <button
-                onClick={() => setShowStyles(!showStyles)}
-                className="w-full flex items-center justify-between px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
-              >
-                <span className="text-sm font-medium text-gray-700">
-                  QR Code Styling Options
-                </span>
-                <svg
-                  className={`w-5 h-5 text-gray-500 transition-transform ${showStyles ? 'rotate-180' : ''}`}
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+        {/* Preview + actions */}
+        <section
+          className="panel min-w-0 p-4 sm:p-6 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start"
+          aria-labelledby="preview-heading"
+        >
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h2 id="preview-heading" className="font-display text-lg font-bold">Preview</h2>
+            {alreadySaved && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-signal/30 px-2.5 py-1 text-xs font-semibold text-ink">
+                <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" fill="currentColor" aria-hidden="true">
+                  <path fillRule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-8 8a1 1 0 01-1.4 0l-4-4a1 1 0 011.4-1.4L8 12.6l7.3-7.3a1 1 0 011.4 0z" clipRule="evenodd" />
                 </svg>
-              </button>
+                Saved to history
+              </span>
+            )}
+          </div>
 
-              {showStyles && (
-                <div className="mt-4 p-4 bg-gray-50 rounded-lg space-y-4">
-                  {/* Size */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Size: {size}px
-                    </label>
-                    <input
-                      type="range"
-                      min="128"
-                      max="512"
-                      step="8"
-                      value={size}
-                      onChange={(e) => {
-                        setSize(Number(e.target.value));
-                      }}
-                      className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
-                    />
-                    <div className="flex justify-between text-xs text-gray-500 mt-1">
-                      <span>128px</span>
-                      <span>512px</span>
-                    </div>
-                  </div>
-
-                  {/* Background Color */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Background Color
-                    </label>
-                    <div className="flex items-center gap-3">
-                      <input
-                        type="color"
-                        value={bgColor}
-                        onChange={(e) => {
-                          setBgColor(e.target.value);
-                        }}
-                        className="w-16 h-10 rounded border border-gray-300 cursor-pointer"
-                      />
-                      <input
-                        type="text"
-                        value={bgColor}
-                        onChange={(e) => {
-                          setBgColor(e.target.value);
-                        }}
-                        className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-                        placeholder="#FFFFFF"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Foreground Color */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Foreground Color
-                    </label>
-                    <div className="flex items-center gap-3">
-                      <input
-                        type="color"
-                        value={fgColor}
-                        onChange={(e) => {
-                          setFgColor(e.target.value);
-                        }}
-                        className="w-16 h-10 rounded border border-gray-300 cursor-pointer"
-                      />
-                      <input
-                        type="text"
-                        value={fgColor}
-                        onChange={(e) => {
-                          setFgColor(e.target.value);
-                        }}
-                        className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-                        placeholder="#000000"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Error Correction Level */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Error Correction Level
-                    </label>
-                    <select
-                      value={level}
-                      onChange={(e) => {
-                        setLevel(e.target.value);
-                      }}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-                    >
-                      <option value="L">L - Low (~7% recovery)</option>
-                      <option value="M">M - Medium (~15% recovery)</option>
-                      <option value="Q">Q - Quartile (~25% recovery)</option>
-                      <option value="H">H - High (~30% recovery)</option>
-                    </select>
-                    <p className="mt-1 text-xs text-gray-500">
-                      Higher levels allow more damage before the QR code becomes unreadable
-                    </p>
-                  </div>
-                </div>
-              )}
-            </div>
-
-              <div className="flex gap-4 mb-8">
-                <button
-                  onClick={handleGenerate}
-                  disabled={!qrValue.trim()}
-                  className="flex-1 px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed font-medium"
-                >
-                  {generated ? 'Regenerate & Save' : 'Generate QR Code'}
-                </button>
-                {generated && (
-                  <>
-                    <button
-                      onClick={handleDownload}
-                      className="px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium"
-                    >
-                      Download
-                    </button>
-                    <button
-                      onClick={handleReset}
-                      className="px-6 py-3 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors font-medium"
-                    >
-                      Reset
-                    </button>
-                  </>
-                )}
-              </div>
-
-              {/* Generated QR Code (shown after generation) */}
-              {generated && (
-                <div className="flex flex-col items-center mt-8 pt-8 border-t border-gray-200">
-                  <h3 className="text-xl font-semibold text-gray-700 mb-4">Generated QR Code</h3>
-                  <div 
-                    className="p-6 rounded-lg shadow-lg border-2 border-indigo-300"
-                    style={{ backgroundColor: bgColor }}
-                  >
-                    <QRCode
-                      id="qr-code-generated"
-                      value={qrValue}
-                      size={size}
-                      bgColor={bgColor}
-                      fgColor={fgColor}
-                      level={level}
-                      style={{ height: 'auto', maxWidth: '100%', width: '100%' }}
-                      viewBox={`0 0 ${size} ${size}`}
-                    />
-                  </div>
-                  <p className="mt-4 text-sm text-gray-600 text-center max-w-md">
-                    This QR code has been saved to your history
-                  </p>
-                </div>
-              )}
-            </div>
-
-            {/* Right Side - Demo Preview (Desktop/Large Screens) */}
-            <div className="hidden lg:block">
-              <div className="bg-white rounded-lg shadow-xl p-8 sticky top-8">
-                <h3 className="text-xl font-semibold text-gray-700 mb-4 text-center">
-                  Live Preview
-                </h3>
-                <div className="flex flex-col items-center">
-                  <div 
-                    className="p-6 rounded-lg shadow-lg border-2 border-gray-200"
-                    style={{ backgroundColor: bgColor }}
-                  >
-                    <QRCode
-                      id="qr-code-demo"
-                      value={demoText}
-                      size={Math.min(size, 300)}
-                      bgColor={bgColor}
-                      fgColor={fgColor}
-                      level={level}
-                      style={{ height: 'auto', maxWidth: '100%', width: '100%' }}
-                      viewBox={`0 0 ${Math.min(size, 300)} ${Math.min(size, 300)}`}
-                    />
-                  </div>
-                  <p className="mt-4 text-xs text-gray-500 text-center">
-                    Preview updates in real-time with your styling
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Mobile Demo Preview (Small Screens) */}
-            <div className="lg:hidden bg-white rounded-lg shadow-xl p-8">
-              <h3 className="text-xl font-semibold text-gray-700 mb-4 text-center">
-                Live Preview
-              </h3>
-              <div className="flex flex-col items-center">
-                <div 
-                  className="p-6 rounded-lg shadow-lg border-2 border-gray-200"
-                  style={{ backgroundColor: bgColor }}
-                >
+          <Viewfinder scanKey={scanKey} className="mx-auto w-full max-w-[320px]">
+            <div ref={svgWrapRef} className="aspect-square w-full p-3" style={{ backgroundColor: bgColor }}>
+              {canRender ? (
+                <QRCode
+                  value={qrValue}
+                  bgColor={bgColor}
+                  fgColor={fgColor}
+                  level={level}
+                  size={256}
+                  title="QR code preview"
+                  style={{ height: '100%', width: '100%', display: 'block' }}
+                  viewBox="0 0 256 256"
+                />
+              ) : (
+                <div className="relative h-full w-full">
                   <QRCode
-                    id="qr-code-demo-mobile"
-                    value={demoText}
-                    size={Math.min(size, 250)}
+                    value="https://example.com"
                     bgColor={bgColor}
                     fgColor={fgColor}
                     level={level}
-                    style={{ height: 'auto', maxWidth: '100%', width: '100%' }}
-                    viewBox={`0 0 ${Math.min(size, 250)} ${Math.min(size, 250)}`}
+                    size={256}
+                    style={{ height: '100%', width: '100%', display: 'block', opacity: 0.12 }}
+                    viewBox="0 0 256 256"
+                    aria-hidden="true"
                   />
+                  <p className="absolute inset-0 flex items-center justify-center px-6 text-center text-sm font-semibold text-muted">
+                    {tooLong ? 'Too much text to fit' : 'Your code appears here'}
+                  </p>
                 </div>
-                <p className="mt-4 text-xs text-gray-500 text-center">
-                  Preview updates in real-time with your styling
-                </p>
-              </div>
+              )}
+            </div>
+          </Viewfinder>
+
+          {lowContrast && canRender && (
+            <p className="mt-4 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              These colors are close together, so some phones may not scan this code. Try a darker foreground.
+            </p>
+          )}
+          {!lowContrast && lighterForeground && canRender && (
+            <p className="mt-4 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              Light-on-dark codes look great but a few older scanners can’t read them.
+            </p>
+          )}
+
+          <div className="mt-5 grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2">
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={!canRender || status.type === 'saving' || alreadySaved}
+              className="btn-primary w-full"
+            >
+              {status.type === 'saving' ? (
+                <>
+                  <Spinner className="h-4 w-4 border-2 border-white/40 border-t-white" /> Saving…
+                </>
+              ) : alreadySaved ? (
+                'Saved'
+              ) : (
+                'Save to history'
+              )}
+            </button>
+            <button type="button" onClick={handleDownload} disabled={!canRender} className="btn-secondary w-full">
+              <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v11m0 0l-4-4m4 4l4-4M4 20h16" />
+              </svg>
+              Download PNG
+            </button>
+          </div>
+
+          <div aria-live="polite" className="min-h-0">
+            {status.type === 'error' && (
+              <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{status.message}</p>
+            )}
+          </div>
+
+          {(qrValue || fgColor !== DEFAULTS.fg || bgColor !== DEFAULTS.bg) && (
+            <button type="button" onClick={handleClear} className="btn-ghost mt-2 w-full !min-h-[40px] text-sm">
+              Start over
+            </button>
+          )}
+        </section>
+
+        {/* Style */}
+        <section className="panel min-w-0 p-4 sm:p-6 lg:col-start-1 lg:row-start-2" aria-labelledby="style-heading">
+          <h2 id="style-heading" className="font-display text-lg font-bold">Style</h2>
+
+          <div className="mt-4">
+            <p className="field-label">Color presets</p>
+            <div className="flex flex-wrap gap-2">
+              {PRESETS.map((p) => {
+                const active = p.fg === fgColor && p.bg === bgColor;
+                return (
+                  <button
+                    key={p.name}
+                    type="button"
+                    onClick={() => {
+                      setFgColor(p.fg);
+                      setBgColor(p.bg);
+                    }}
+                    aria-pressed={active}
+                    className={`flex min-h-[40px] items-center gap-2 rounded-full border py-1 pl-1 pr-3.5 text-sm font-medium transition-colors ${
+                      active ? 'border-ink bg-ink text-white' : 'border-line bg-white hover:border-ink/40'
+                    }`}
+                  >
+                    <span
+                      className="flex h-7 w-7 items-center justify-center rounded-full border border-black/10"
+                      style={{ backgroundColor: p.bg }}
+                      aria-hidden="true"
+                    >
+                      <span className="h-3.5 w-3.5 rounded-[3px]" style={{ backgroundColor: p.fg }} />
+                    </span>
+                    {p.name}
+                  </button>
+                );
+              })}
             </div>
           </div>
-        </div>
+
+          <div className="mt-5 grid grid-cols-1 gap-4 min-[420px]:grid-cols-2">
+            <ColorField id="fg-color" label="Code color" value={fgColor} onChange={setFgColor} />
+            <ColorField id="bg-color" label="Background" value={bgColor} onChange={setBgColor} />
+          </div>
+
+          <fieldset className="mt-5">
+            <legend className="field-label">Error correction</legend>
+            <div className="grid grid-cols-4 gap-1 rounded-xl bg-ink/[.06] p-1">
+              {LEVELS.map((l) => (
+                <label
+                  key={l.value}
+                  className={`flex min-h-[40px] cursor-pointer items-center justify-center rounded-lg text-sm font-semibold transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-cobalt ${
+                    level === l.value ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="level"
+                    value={l.value}
+                    checked={level === l.value}
+                    onChange={() => setLevel(l.value)}
+                    className="sr-only"
+                  />
+                  <span className="sm:hidden">{l.value}</span>
+                  <span className="hidden sm:inline">{l.name}</span>
+                </label>
+              ))}
+            </div>
+            <p className="mt-2 text-sm text-muted">
+              <span className="font-semibold text-ink sm:hidden">{levelInfo.name}: </span>
+              {levelInfo.hint}
+            </p>
+          </fieldset>
+
+          <div className="mt-5">
+            <div className="mb-2 flex items-baseline justify-between gap-3">
+              <label htmlFor="size" className="text-sm font-semibold">Download size</label>
+              <span className="text-sm tabular-nums text-muted">{size} × {size} px</span>
+            </div>
+            <input
+              id="size"
+              type="range"
+              min="128"
+              max="1024"
+              step="32"
+              value={size}
+              onChange={(e) => setSize(Number(e.target.value))}
+              className="h-2 w-full cursor-pointer accent-cobalt"
+            />
+            <div className="mt-1 flex justify-between text-xs text-muted">
+              <span>Small</span>
+              <span>Print quality</span>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
   );
