@@ -16,7 +16,7 @@ const FlatCard = () => (
       <Viewfinder>
         <div className="bg-white p-2">
           <QRCode
-            value="https://qr-generator-9ef5c.web.app"
+            value="https://qr.muflehi.com"
             fgColor="#161A23"
             size={256}
             style={{ height: 'auto', width: '100%', display: 'block' }}

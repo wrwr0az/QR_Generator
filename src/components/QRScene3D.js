@@ -32,7 +32,7 @@ const isFinderCenter = (r, c, n) => {
  * line sweeps across, then the code tilts toward the pointer and the blocks
  * under it lift. Calls onError if WebGL is not available.
  */
-const QRScene3D = ({ value = 'https://qr-generator-9ef5c.web.app', className = '', onError }) => {
+const QRScene3D = ({ value = 'https://qr.muflehi.com', className = '', onError }) => {
   const mountRef = useRef(null);
 
   useEffect(() => {
