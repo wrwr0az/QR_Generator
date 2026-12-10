@@ -166,7 +166,7 @@ const HomePage = ({ user }) => {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-8">
         {/* Content */}
         <section className="panel min-w-0 p-4 sm:p-6 lg:col-start-1 lg:row-start-1" aria-labelledby="content-heading">
           <div className="mb-2 flex items-baseline justify-between gap-3">
@@ -257,7 +257,7 @@ const HomePage = ({ user }) => {
             </p>
           )}
 
-          <div className="mt-5 grid grid-cols-1 gap-2.5 min-[380px]:grid-cols-2">
+          <div className="mt-5 grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2">
             <button
               type="button"
               onClick={handleSave}

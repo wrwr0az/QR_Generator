@@ -24,7 +24,7 @@
 
 @layer components {
   .btn {
-    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-5 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed;
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed;
   }
   .btn-primary {
     @apply btn bg-cobalt text-white hover:bg-cobalt-dark disabled:bg-line disabled:text-muted;
